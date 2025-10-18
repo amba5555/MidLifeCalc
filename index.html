@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Utility Widget</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .widget-container {
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+        .fuel-type-btn {
+            cursor: pointer;
+            transition: all 0.15s ease;
+            background: transparent;
+            border: none;
+            padding: 0;
+            overflow: hidden;
+        }
+        .fuel-type-btn:active {
+            transform: scale(0.97);
+        }
+        .fuel-type-btn img {
+            display: block;
+            width: 100%;
+            height: auto;
+            border-radius: 0.375rem;
+        }
+        #fuel-types-container {
+            max-width: 320px;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white flex items-center justify-center p-4">
+
+    <div class="widget-container w-full max-w-sm mx-auto flex flex-col justify-start pt-10">
+        
+        <div id="loader" class="text-center">
+            <svg class="animate-spin h-8 w-8 text-sky-400 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0
+ 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="mt-2 text-gray-400">Fetching live data...</p>
+        </div>
+
+        <div id="main-content" class="hidden w-full">
+            <!-- Tab Navigation -->
+            <div class="mb-6">
+                <div class="flex bg-gray-800 rounded-lg p-1 space-x-1">
+                    <button id="tab-rates" class="tab-btn flex-1 p-2 rounded-md text-sm font-semibold transition">Rates</button>
+                    <button id="tab-fuel" class="tab-btn flex-1 p-2 rounded-md text-sm font-semibold transition">Fuel</button>
+                    <button id="tab-ev" class="tab-btn flex-1 p-2 rounded-md text-sm font-semibold transition">EV</button>
+                    <button id="tab-tco" class="tab-btn flex-1 p-2 rounded-md text-sm font-semibold transition">TCO</button>
+                </div>
+            </div>
+
+            <!-- Rates Tab Content -->
+            <div id="rates-content" class="tab-content">
+                 <header class="text-center mb-6">
+                    <div class="flex items-center justify-center gap-3 mb-2">
+                        <h1 class="text-2xl font-bold text-gray-100">Simple Rates</h1>
+                        <button id="refresh-rates-btn" class="p-2 rounded-lg bg-gray-800 hover:bg-gray-700 transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500" title="Refresh data">
+                            <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <p id="last-updated" class="text-xs text-gray-500 mt-1"></p>
+                </header>
+                <div class="space-y-4">
+                    <!-- Sats ⇌ THB -->
+                    <div class="bg-gray-800 p-4 sm:p-5 rounded-2xl shadow-lg border border-gray-700">
+                        <h2 class="text-lg font-semibold text-sky-400 mb-3 text-center">Sats ⇌ THB</h2>
+                        <div class="flex justify-between items-center bg-gray-900/50 p-3 rounded-lg text-base">
+                            <span id="sats-rate-display" class="font-bold text-sky-300 w-full text-center">...</span>
+                            <button id="sats-toggle" class="p-2 -mr-1 rounded-full hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-sky-500 transition">
+                                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <!-- JPY ⇌ THB -->
+                    <div class="bg-gray-800 p-4 sm:p-5 rounded-2xl shadow-lg border border-gray-700">
+                        <h2 class="text-lg font-semibold text-green-400 mb-3 text-center">JPY ⇌ THB</h2>
+                        <div class="flex justify-between items-center bg-gray-900/50 p-3 rounded-lg text-base">
+                            <span id="jpy-rate-display" class="font-bold text-green-300 w-full text-center">...</span>
+                            <button id="jpy-toggle" class="p-2 -mr-1 rounded-full hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-green-500 transition">
+                                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <!-- USD ⇌ THB -->
+                    <div class="bg-gray-800 p-4 sm:p-5 rounded-2xl shadow-lg border border-gray-700">
+                        <h2 class="text-lg font-semibold text-yellow-400 mb-3 text-center">USD ⇌ THB</h2>
+                        <div class="flex justify-between items-center bg-gray-900/50 p-3 rounded-lg text-base">
+                            <span id="usd-rate-display" class="font-bold text-yellow-300 w-full text-center">...</span>
+                            <button id="usd-toggle" class="p-2 -mr-1 rounded-full hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-yellow-500 transition">
+                                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fuel Tab Content -->
+            <div id="fuel-content" class="tab-content hidden">
+                 <header class="text-center mb-6">
+                    <div class="flex items-center justify-center gap-3 mb-2">
+                        <h1 class="text-2xl font-bold text-gray-100">Fuel Efficiency</h1>
+                        <button id="refresh-fuel-btn" class="p-2 rounded-lg bg-gray-800 hover:bg-gray-700 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500" title="Refresh data">
+                            <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <p id="fuel-last-updated" class="text-xs text-gray-500 mt-1"></p>
+                </header>
+                <div class="bg-gray-800 p-4 sm:p-5 rounded-2xl shadow-lg border border-gray-700 space-y-4">
+                    <!-- Fuel Selection -->
+                    <div>
+                        <label class="text-sm font-medium text-gray-300 mb-2 block">Fuel Type</label>
+                        <div id="fuel-types-container" class="grid grid-cols-2 gap-2">
+                            <!-- Fuel type buttons will be dynamically generated here -->
+                        </div>
+                        <p id="fuel-price-display" class="text-center text-sm text-gray-300 mt-3 font-medium"></p>
+                    </div>
+
+                    <!-- User Inputs -->
+                    <div class="relative"><label for="distance-input" class="absolute -top-2 left-2 inline-block bg-gray-800 px-1 text-xs font-medium text-gray-400">Distance</label><input type="number" id="distance-input" placeholder="Kilometers" class="w-full bg-gray-900 text-white placeholder-gray-500 border border-gray-600 rounded-lg px-4 py-3 text-base focus:ring-2 focus:ring-indigo-500 focus:outline-none transition"></div>
+                    
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                             <label id="amount-label" class="text-xs font-medium text-gray-400 bg-gray-800 px-1">Amount (Litres)</label>
+                             <button id="amount-toggle" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300">Switch to Baht</button>
+                        </div>
+                        <div class="relative">
+                           <input type="number" id="amount-input" placeholder="Litres" class="w-full bg-gray-900 text-white placeholder-gray-500 border border-gray-600 rounded-lg px-4 py-3 text-base focus:ring-2 focus:ring-indigo-500 focus:outline-none transition">
+                        </div>
+                    </div>
+
+                    <!-- Results -->
+                    <div class="pt-2">
+                        <div class="bg-gray-900/70 p-4 rounded-lg space-y-3 text-center">
+                            <div>
+                                <p class="text-sm text-gray-400">Efficiency</p>
+                                <p id="kml-result" class="text-2xl font-bold text-indigo-300">0.00 <span class="text-base font-normal">km/L</span></p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-400">Cost</p>
+                                <p id="bpk-result" class="text-2xl font-bold text-indigo-300">0.00 <span class="text-base font-normal">Baht/km</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- EV Tab Content -->
+            <div id="ev-content" class="tab-content hidden">
+                <header class="text-center mb-6">
+                    <div class="flex items-center justify-center gap-3 mb-2">
+                        <h1 class="text-2xl font-bold text-gray-100">EV Calculator</h1>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">Charging Cost Estimator</p>
+                </header>
+
+                <!-- Primary Input: Vehicle Efficiency -->
+                <div class="bg-gray-800 p-4 rounded-2xl shadow-lg border border-gray-700 mb-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-sm font-medium text-emerald-400">Vehicle Efficiency (Required)</label>
+                        <div class="flex gap-1 bg-gray-900 rounded-lg p-1">
+                            <button 
+                                id="ev-unit-kmkwh" 
+                                class="ev-unit-btn px-3 py-1 text-xs font-semibold rounded transition-all"
+                                data-unit="kmkwh"
+                            >
+                                km/kWh
+                            </button>
+                            <button 
+                                id="ev-unit-whkm" 
+                                class="ev-unit-btn px-3 py-1 text-xs font-semibold rounded transition-all"
+                                data-unit="whkm"
+                            >
+                                Wh/km
+                            </button>
+                            <button 
+                                id="ev-unit-kwh100" 
+                                class="ev-unit-btn px-3 py-1 text-xs font-semibold rounded transition-all"
+                                data-unit="kwh100"
+                            >
+                                kWh/100km
+                            </button>
+                        </div>
+                    </div>
+                    <input 
+                        type="number" 
+                        id="ev-efficiency-input" 
+                        placeholder="" 
+                        step="0.1"
+                        class="w-full bg-gray-900 text-white placeholder-gray-500 border border-gray-600 rounded-lg px-4 py-3 text-base focus:ring-2 focus:ring-emerald-500 focus:outline-none transition"
+                    >
+                    <p id="ev-efficiency-hint" class="text-xs text-gray-500 mt-2"></p>
+                </div>
+
+                <!-- Section 1: Home Charging (Standard) -->
+                <div class="bg-gray-800 p-4 rounded-2xl shadow-lg border border-gray-700 mb-4">
+                    <h2 class="text-lg font-semibold text-yellow-400 mb-3">Home Charging (Standard Rate)</h2>
+                    <p class="text-xs text-gray-400 mb-3">Progressive rate - use your average from electricity bill</p>
+                    <div class="relative mb-3">
+                        <label class="text-xs font-medium text-gray-400 mb-1 block">Your Average Rate</label>
+                        <input 
+                            type="number" 
+                            id="ev-home-standard-input" 
+                            value="4.70"
+                            step="0.01"
+                            placeholder="Baht/kWh" 
+                            class="w-full bg-gray-900 text-white placeholder-gray-500 border border-gray-600 rounded-lg px-4 py-3 text-base focus:ring-2 focus:ring-yellow-500 focus:outline-none transition"
+                        >
+                    </div>
+                    <div class="bg-gray-900/70 p-3 rounded-lg text-center">
+                        <p class="text-sm text-gray-400">Charging Cost</p>
+                        <p id="ev-home-standard-result" class="text-2xl font-bold text-yellow-300">-- <span class="text-base font-normal">Baht/km</span></p>
+                    </div>
+                </div>
+
+                <!-- Section 2: Home Charging (TOU) -->
+                <div class="bg-gray-800 p-4 rounded-2xl shadow-lg border border-gray-700 mb-4">
+                    <h2 class="text-lg font-semibold text-blue-400 mb-3">Home Charging (TOU Rate)</h2>
+                    <p class="text-xs text-gray-400 mb-3">Time of Use - Fixed rates for peak periods</p>
+                    <div class="grid grid-cols-2 gap-2 mb-3">
+                        <button 
+                            class="ev-tou-btn bg-gray-700 hover:bg-gray-600 text-white p-3 rounded-lg transition-all border-2 border-transparent"
+                            data-rate="3.25"
+                            data-section="tou"
+                            data-label="off"
+                        >
+                            <p class="text-xs text-gray-400">Off-Peak</p>
+                            <p class="text-lg font-bold">3.25 ฿</p>
+                        </button>
+                        <button 
+                            class="ev-tou-btn bg-gray-700 hover:bg-gray-600 text-white p-3 rounded-lg transition-all border-2 border-transparent"
+                            data-rate="6.63"
+                            data-section="tou"
+                            data-label="on"
+                        >
+                            <p class="text-xs text-gray-400">On-Peak</p>
+                            <p class="text-lg font-bold">6.63 ฿</p>
+                        </button>
+                    </div>
+                    <div class="bg-gray-900/70 p-3 rounded-lg text-center">
+                        <p class="text-sm text-gray-400">Charging Cost</p>
+                        <p id="ev-home-tou-result" class="text-2xl font-bold text-blue-300">-- <span class="text-base font-normal">Baht/km</span></p>
+                    </div>
+                </div>
+
+                <!-- Section 3: Public Charger (EV PluZ) -->
+                <div class="bg-gray-800 p-4 rounded-2xl shadow-lg border border-gray-700 mb-4">
+                    <h2 class="text-lg font-semibold text-purple-400 mb-3">Public Charger (PTT EV PluZ)</h2>
+                    <p class="text-xs text-gray-400 mb-3">DC Fast Charging rates</p>
+                    <div class="grid grid-cols-2 gap-2 mb-3">
+                        <button 
+                            class="ev-pluz-btn bg-gray-700 hover:bg-gray-600 text-white p-3 rounded-lg transition-all border-2 border-transparent"
+                            data-rate="6.60"
+                            data-section="pluz"
+                            data-label="off"
+                        >
+                            <p class="text-xs text-gray-400">Off-Peak</p>
+                            <p class="text-lg font-bold">6.60 ฿</p>
+                        </button>
+                        <button 
+                            class="ev-pluz-btn bg-gray-700 hover:bg-gray-600 text-white p-3 rounded-lg transition-all border-2 border-transparent"
+                            data-rate="7.90"
+                            data-section="pluz"
+                            data-label="on"
+                        >
+                            <p class="text-xs text-gray-400">On-Peak</p>
+                            <p class="text-lg font-bold">7.90 ฿</p>
+                        </button>
+                    </div>
+                    <div class="bg-gray-900/70 p-3 rounded-lg text-center">
+                        <p class="text-sm text-gray-400">Charging Cost</p>
+                        <p id="ev-public-pluz-result" class="text-2xl font-bold text-purple-300">-- <span class="text-base font-normal">Baht/km</span></p>
+                    </div>
+                </div>
+
+                <!-- Section 4: Public Charger (Other) -->
+                <div class="bg-gray-800 p-4 rounded-2xl shadow-lg border border-gray-700 mb-4">
+                    <h2 class="text-lg font-semibold text-pink-400 mb-3">Public Charger (Other)</h2>
+                    <p class="text-xs text-gray-400 mb-3">Enter rate from any charging station</p>
+                    <div class="relative mb-3">
+                        <label class="text-xs font-medium text-gray-400 mb-1 block">Charging Rate</label>
+                        <input 
+                            type="number" 
+                            id="ev-public-other-input" 
+                            placeholder="Baht/kWh" 
+                            step="0.01"
+                            class="w-full bg-gray-900 text-white placeholder-gray-500 border border-gray-600 rounded-lg px-4 py-3 text-base focus:ring-2 focus:ring-pink-500 focus:outline-none transition"
+                        >
+                    </div>
+                    <div class="bg-gray-900/70 p-3 rounded-lg text-center">
+                        <p class="text-sm text-gray-400">Charging Cost</p>
+                        <p id="ev-public-other-result" class="text-2xl font-bold text-pink-300">-- <span class="text-base font-normal">Baht/km</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TCO Tab Content -->
+            <div id="tco-content" class="tab-content hidden">
+                <header class="text-center mb-6">
+                    <h1 class="text-2xl font-bold text-gray-100">Total Cost of Ownership</h1>
+                    <p class="text-xs text-gray-500 mt-1">EV vs ICE Side-by-Side Comparison</p>
+                </header>
+
+                <!-- Global Inputs -->
+                <div class="bg-gray-800 p-4 rounded-2xl shadow-lg border border-gray-700 mb-4">
+                    <h2 class="text-lg font-semibold text-cyan-400 mb-3">Ownership Parameters</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-xs font-medium text-gray-400 mb-2 block">Ownership Period</label>
+                            <select 
+                                id="tco-ownership-years" 
+                                class="w-full bg-gray-900 text-white border border-gray-600 rounded-lg px-4 py-3 text-base focus:ring-2 focus:ring-cyan-500 focus:outline-none transition"
+                            >
+                                <option value="3">3 Years</option>
+                                <option value="5" selected>5 Years</option>
+                                <option value="7">7 Years</option>
+                                <option value="8">8 Years</option>
+                                <option value="10">10 Years</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs font-medium text-gray-400 mb-2 block">Annual Distance (km/year)</label>
+                            <input 
+                                type="number" 
+                                id="tco-annual-distance" 
+                                placeholder="e.g., 20000"
+                                value="20000"
+                                step="1000"
+                                class="w-full bg-gray-900 text-white placeholder-gray-500 border border-gray-600 rounded-lg px-4 py-3 text-base focus:ring-2 focus:ring-cyan-500 focus:outline-none transition"
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Comparison Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+                    
+                    <!-- EV Column -->
+                    <div class="bg-gray-800 p-4 rounded-2xl shadow-lg border-2 border-emerald-600">
+                        <h2 class="text-lg font-semibold text-emerald-400 mb-4 text-center">🔋 Electric Vehicle (EV)</h2>
+                        
+                        <!-- Purchase & Resale -->
+                        <div class="mb-4">
+                            <h3 class="text-sm font-semibold text-gray-300 mb-2">Purchase & Resale</h3>
+                            <div class="space-y-2">
+                                <input 
+                                    type="number" 
+                                    id="tco-ev-purchase" 
+                                    placeholder="Purchase Price (฿)"
+                                    step="10000"
+                                    class="w-full bg-gray-900 text-white placeholder-gray-500 border border-gray-600 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none transition"
+                                >
+                                <input 
+                                    type="number" 
+                                    id="tco-ev-resale" 
+                                    placeholder="Resale Value (฿)"
+                                    step="10000"
+                                    class="w-full bg-gray-900 text-white placeholder-gray-500 border border-gray-600 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none transition"
+                                >
+                            </div>
+                        </div>
+
+                        <!-- Energy Cost -->
+                        <div class="mb-4">
+                            <h3 class="text-sm font-semibold text-gray-300 mb-2">Energy Cost</h3>
+                            <div class="space-y-2">
+                                <input 
+                                    type="number" 
+                                    id="tco-ev-efficiency" 
+                                    placeholder="Efficiency (km/kWh)"
+                                    step="0.1"
+                                    class="w-full bg-gray-900 text-white placeholder-gray-500 border border-gray-600 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none transition"
+                                >
+                                <input 
+                                    type="number" 
+                                    id="tco-ev-energy-price" 
+                                    placeholder="Electricity Rate (฿/kWh)"
+                                    step="0.01"
+                                    value="3.25"
+                                    class="w-full bg-gray-900 text-white placeholder-gray-500 border border-gray-600 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none transition"
+                                >
+                            </div>
+                        </div>
+
+                        <!-- Fixed Annual Costs -->
+                        <div class="mb-4">
+                            <h3 class="text-sm font-semibold text-gray-300 mb-2">Fixed Annual Costs</h3>
+                            <div class="space-y-2">
+                                <input 
+                                    type="number" 
+                                    id="tco-ev-insurance" 
+                                    placeholder="Annual Insurance (฿)"
+                                    step="1000"
+                                    class="w-full bg-gray-900 text-white placeholder-gray-500 border border-gray-600 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none transition"
+                                >
+                                <input 
+                                    type="number" 
+                                    id="tco-ev-maintenance" 
+                                    placeholder="Annual Tax & Maintenance (฿)"
+                                    step="1000"
+                                    class="w-full bg-gray-900 text-white placeholder-gray-500 border border-gray-600 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none transition"
+                                >
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ICE Column -->
+                    <div class="bg-gray-800 p-4 rounded-2xl shadow-lg border-2 border-orange-600">
+                        <h2 class="text-lg font-semibold text-orange-400 mb-4 text-center">⛽ Gas/Petrol Car (ICE)</h2>
+                        
+                        <!-- Purchase & Resale -->
+                        <div class="mb-4">
+                            <h3 class="text-sm font-semibold text-gray-300 mb-2">Purchase & Resale</h3>
+                            <div class="space-y-2">
+                                <input 
+                                    type="number" 
+                                    id="tco-ice-purchase" 
+                                    placeholder="Purchase Price (฿)"
+                                    step="10000"
+                                    class="w-full bg-gray-900 text-white placeholder-gray-500 border border-gray-600 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none transition"
+                                >
+                                <input 
+                                    type="number" 
+                                    id="tco-ice-resale" 
+                                    placeholder="Resale Value (฿)"
+                                    step="10000"
+                                    class="w-full bg-gray-900 text-white placeholder-gray-500 border border-gray-600 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none transition"
+                                >
+                            </div>
+                        </div>
+
+                        <!-- Energy Cost -->
+                        <div class="mb-4">
+                            <h3 class="text-sm font-semibold text-gray-300 mb-2">Energy Cost</h3>
+                            <div class="space-y-2">
+                                <input 
+                                    type="number" 
+                                    id="tco-ice-efficiency" 
+                                    placeholder="Fuel Efficiency (km/L)"
+                                    step="0.1"
+                                    class="w-full bg-gray-900 text-white placeholder-gray-500 border border-gray-600 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none transition"
+                                >
+                                <input 
+                                    type="number" 
+                                    id="tco-ice-energy-price" 
+                                    placeholder="Fuel Price (฿/L)"
+                                    step="0.01"
+                                    value="32.15"
+                                    class="w-full bg-gray-900 text-white placeholder-gray-500 border border-gray-600 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none transition"
+                                >
+                            </div>
+                        </div>
+
+                        <!-- Fixed Annual Costs -->
+                        <div class="mb-4">
+                            <h3 class="text-sm font-semibold text-gray-300 mb-2">Fixed Annual Costs</h3>
+                            <div class="space-y-2">
+                                <input 
+                                    type="number" 
+                                    id="tco-ice-insurance" 
+                                    placeholder="Annual Insurance (฿)"
+                                    step="1000"
+                                    class="w-full bg-gray-900 text-white placeholder-gray-500 border border-gray-600 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none transition"
+                                >
+                                <input 
+                                    type="number" 
+                                    id="tco-ice-maintenance" 
+                                    placeholder="Annual Tax & Maintenance (฿)"
+                                    step="1000"
+                                    class="w-full bg-gray-900 text-white placeholder-gray-500 border border-gray-600 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none transition"
+                                >
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results Section -->
+                <div class="bg-gradient-to-r from-gray-800 to-gray-900 p-5 rounded-2xl shadow-lg border border-cyan-600">
+                    <h2 class="text-xl font-bold text-cyan-400 mb-4 text-center">📊 Comparison Results</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <!-- EV Results -->
+                        <div class="bg-emerald-900/30 p-4 rounded-lg border border-emerald-600">
+                            <p class="text-xs text-emerald-400 font-semibold mb-3">EV Total Costs</p>
+                            <div class="space-y-3 text-sm">
+                                <div>
+                                    <p class="text-gray-400 text-xs mb-1">Depreciation</p>
+                                    <p id="tco-ev-depreciation" class="text-white font-semibold text-base">--</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400 text-xs mb-1">Energy Cost</p>
+                                    <p id="tco-ev-energy-total" class="text-white font-semibold text-base">--</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400 text-xs mb-1">Insurance</p>
+                                    <p id="tco-ev-insurance-total" class="text-white font-semibold text-base">--</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400 text-xs mb-1">Maintenance</p>
+                                    <p id="tco-ev-maintenance-total" class="text-white font-semibold text-base">--</p>
+                                </div>
+                                <div class="border-t border-emerald-600 pt-3 mt-2"></div>
+                                <div>
+                                    <p class="text-emerald-400 font-bold text-sm mb-1">TOTAL TCO</p>
+                                    <p id="tco-ev-total" class="text-emerald-300 font-bold text-xl">--</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ICE Results -->
+                        <div class="bg-orange-900/30 p-4 rounded-lg border border-orange-600">
+                            <p class="text-xs text-orange-400 font-semibold mb-3">ICE Total Costs</p>
+                            <div class="space-y-3 text-sm">
+                                <div>
+                                    <p class="text-gray-400 text-xs mb-1">Depreciation</p>
+                                    <p id="tco-ice-depreciation" class="text-white font-semibold text-base">--</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400 text-xs mb-1">Fuel Cost</p>
+                                    <p id="tco-ice-energy-total" class="text-white font-semibold text-base">--</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400 text-xs mb-1">Insurance</p>
+                                    <p id="tco-ice-insurance-total" class="text-white font-semibold text-base">--</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400 text-xs mb-1">Maintenance</p>
+                                    <p id="tco-ice-maintenance-total" class="text-white font-semibold text-base">--</p>
+                                </div>
+                                <div class="border-t border-orange-600 pt-3 mt-2"></div>
+                                <div>
+                                    <p class="text-orange-400 font-bold text-sm mb-1">TOTAL TCO</p>
+                                    <p id="tco-ice-total" class="text-orange-300 font-bold text-xl">--</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Key Metrics -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
+                        <div class="bg-gray-800 p-4 rounded-lg text-center">
+                            <p class="text-xs text-gray-400 mb-2">Cost per Month</p>
+                            <p id="tco-ev-monthly" class="text-base text-emerald-300 font-bold mb-1">-- ฿</p>
+                            <p class="text-xs text-gray-500 mb-1">vs</p>
+                            <p id="tco-ice-monthly" class="text-base text-orange-300 font-bold">-- ฿</p>
+                        </div>
+                        <div class="bg-gray-800 p-4 rounded-lg text-center">
+                            <p class="text-xs text-gray-400 mb-2">True Cost per km</p>
+                            <p id="tco-ev-per-km" class="text-xl text-emerald-300 font-bold mb-1">-- ฿</p>
+                            <p class="text-xs text-gray-500 mb-1">vs</p>
+                            <p id="tco-ice-per-km" class="text-xl text-orange-300 font-bold">-- ฿</p>
+                        </div>
+                        <div class="bg-gray-800 p-4 rounded-lg text-center">
+                            <p class="text-xs text-gray-400 mb-2">Savings over Period</p>
+                            <p id="tco-savings" class="text-2xl font-bold mb-1">--</p>
+                            <p id="tco-winner" class="text-xs font-semibold">--</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <p class="text-center text-xs text-gray-600 mt-6">Data from public APIs.</p>
+        </div>
+        <div id="error-message" class="hidden text-center bg-red-900/50 p-4 rounded-lg border border-red-700">
+            <p class="font-semibold">Could not fetch data</p>
+            <p class="text-sm text-red-300">Please check connection and try again.</p>
+        </div>
+    </div>
+
+    <script>
+        // --- DOM Elements ---
+        const elements = {
+            loader: document.getElementById('loader'),
+            mainContent: document.getElementById('main-content'),
+            errorMessage: document.getElementById('error-message'),
+            tabs: {
+                rates: document.getElementById('tab-rates'),
+                fuel: document.getElementById('tab-fuel'),
+                ev: document.getElementById('tab-ev'),
+                tco: document.getElementById('tab-tco'),
+            },
+            contents: {
+                rates: document.getElementById('rates-content'),
+                fuel: document.getElementById('fuel-content'),
+                ev: document.getElementById('ev-content'),
+                tco: document.getElementById('tco-content'),
+            },
+            rates: {
+                lastUpdated: document.getElementById('last-updated'),
+                satsDisplay: document.getElementById('sats-rate-display'),
+                satsToggle: document.getElementById('sats-toggle'),
+                jpyDisplay: document.getElementById('jpy-rate-display'),
+                jpyToggle: document.getElementById('jpy-toggle'),
+                usdDisplay: document.getElementById('usd-rate-display'),
+                usdToggle: document.getElementById('usd-toggle'),
+            },
+            fuel: {
+                lastUpdated: document.getElementById('fuel-last-updated'),
+                fuelTypesContainer: document.getElementById('fuel-types-container'),
+                priceDisplay: document.getElementById('fuel-price-display'),
+                distanceInput: document.getElementById('distance-input'),
+                amountLabel: document.getElementById('amount-label'),
+                amountToggle: document.getElementById('amount-toggle'),
+                amountInput: document.getElementById('amount-input'),
+                kmlResult: document.getElementById('kml-result'),
+                bpkResult: document.getElementById('bpk-result'),
+            },
+            ev: {
+                efficiencyInput: document.getElementById('ev-efficiency-input'),
+                efficiencyHint: document.getElementById('ev-efficiency-hint'),
+                unitBtns: document.querySelectorAll('.ev-unit-btn'),
+                homeStandardInput: document.getElementById('ev-home-standard-input'),
+                homeStandardResult: document.getElementById('ev-home-standard-result'),
+                homeTouResult: document.getElementById('ev-home-tou-result'),
+                publicPluzResult: document.getElementById('ev-public-pluz-result'),
+                publicOtherInput: document.getElementById('ev-public-other-input'),
+                publicOtherResult: document.getElementById('ev-public-other-result'),
+                touBtns: document.querySelectorAll('.ev-tou-btn'),
+                pluzBtns: document.querySelectorAll('.ev-pluz-btn'),
+            },
+            tco: {
+                ownershipYears: document.getElementById('tco-ownership-years'),
+                annualDistance: document.getElementById('tco-annual-distance'),
+                // EV inputs
+                evPurchase: document.getElementById('tco-ev-purchase'),
+                evResale: document.getElementById('tco-ev-resale'),
+                evEfficiency: document.getElementById('tco-ev-efficiency'),
+                evEnergyPrice: document.getElementById('tco-ev-energy-price'),
+                evInsurance: document.getElementById('tco-ev-insurance'),
+                evMaintenance: document.getElementById('tco-ev-maintenance'),
+                // ICE inputs
+                icePurchase: document.getElementById('tco-ice-purchase'),
+                iceResale: document.getElementById('tco-ice-resale'),
+                iceEfficiency: document.getElementById('tco-ice-efficiency'),
+                iceEnergyPrice: document.getElementById('tco-ice-energy-price'),
+                iceInsurance: document.getElementById('tco-ice-insurance'),
+                iceMaintenance: document.getElementById('tco-ice-maintenance'),
+                // Results
+                evDepreciation: document.getElementById('tco-ev-depreciation'),
+                evEnergyTotal: document.getElementById('tco-ev-energy-total'),
+                evInsuranceTotal: document.getElementById('tco-ev-insurance-total'),
+                evMaintenanceTotal: document.getElementById('tco-ev-maintenance-total'),
+                evTotal: document.getElementById('tco-ev-total'),
+                iceDepreciation: document.getElementById('tco-ice-depreciation'),
+                iceEnergyTotal: document.getElementById('tco-ice-energy-total'),
+                iceInsuranceTotal: document.getElementById('tco-ice-insurance-total'),
+                iceMaintenanceTotal: document.getElementById('tco-ice-maintenance-total'),
+                iceTotal: document.getElementById('tco-ice-total'),
+                evMonthly: document.getElementById('tco-ev-monthly'),
+                iceMonthly: document.getElementById('tco-ice-monthly'),
+                evPerKm: document.getElementById('tco-ev-per-km'),
+                icePerKm: document.getElementById('tco-ice-per-km'),
+                savings: document.getElementById('tco-savings'),
+                winner: document.getElementById('tco-winner'),
+            }
+        };
+
+        // --- Application State ---
+        const state = {
+            activeTab: 'rates',
+            rates: { btcInThb: 0, jpyInThb: 0, usdInThb: 0 },
+            directions: { sats: 'thb_to_foreign', jpy: 'thb_to_foreign', usd: 'foreign_to_thb' },
+            fuel: {
+                fuelTypes: [], // Array of all fuel types from API
+                selectedFuelIndex: 0,
+                selectedInputMode: 'litres', // 'litres' or 'baht'
+                distance: 0,
+                amount: 0,
+            },
+            ev: {
+                efficiencyUnit: 'kwh100', // 'kmkwh', 'whkm', or 'kwh100'
+                efficiencyInput: 0, // Raw input value
+                efficiency: 0, // Normalized to km/kWh for calculations
+                homeStandardRate: 4.70,
+                selectedTouRate: 3.25, // Default to Off-Peak
+                selectedTouLabel: 'off',
+                selectedPluzRate: 6.60, // Default to Off-Peak
+                selectedPluzLabel: 'off',
+                publicOtherRate: 0,
+            },
+            tco: {
+                ownershipYears: 5,
+                annualDistance: 20000,
+                ev: {
+                    purchase: 0,
+                    resale: 0,
+                    efficiency: 0,
+                    energyPrice: 3.25,
+                    insurance: 0,
+                    maintenance: 0,
+                },
+                ice: {
+                    purchase: 0,
+                    resale: 0,
+                    efficiency: 0,
+                    energyPrice: 32.15,
+                    insurance: 0,
+                    maintenance: 0,
+                }
+            }
+        };
+
+        // --- API URLs ---
+        const API_URLS = {
+            crypto: 'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=thb',
+            fiat: 'https://api.frankfurter.app/latest?from=THB&to=JPY,USD',
+            fuel: [
+                'https://api.allorigins.win/get?url=' + encodeURIComponent('https://oil-price.bangchak.co.th/ApiOilPrice2/en'),
+                'https://corsproxy.io/?' + encodeURIComponent('https://oil-price.bangchak.co.th/ApiOilPrice2/en'),
+                // Add a direct fetch attempt (might work in some browsers/environments)
+                'https://oil-price.bangchak.co.th/ApiOilPrice2/en'
+            ]
+        };
+
+        // --- Data Fetching ---
+        async function fetchFuelData() {
+            // Try multiple CORS proxy services
+            for (const url of API_URLS.fuel) {
+                try {
+                    console.log(`Trying fuel API: ${url}`);
+                    const response = await fetch(url);
+                    if (!response.ok) continue;
+                    
+                    let data = await response.json();
+                    
+                    // Handle different proxy response formats
+                    if (data.contents) {
+                        // allorigins format
+                        data = JSON.parse(data.contents);
+                    } else if (data.status && data.status.url) {
+                        // Some proxies wrap the response
+                        data = data.response || data;
+                    }
+                    
+                    // The API returns an array, get the first item
+                    if (Array.isArray(data) && data.length > 0) {
+                        const oilData = data[0];
+                        // OilList is a JSON string, need to parse it
+                        if (oilData.OilList && typeof oilData.OilList === 'string') {
+                            oilData.OilList = JSON.parse(oilData.OilList);
+                        }
+                        if (oilData.OilList && Array.isArray(oilData.OilList)) {
+                            console.log('Successfully fetched fuel prices from API');
+                            return oilData;
+                        }
+                    }
+                } catch (error) {
+                    console.warn(`Failed to fetch from ${url}:`, error);
+                    continue;
+                }
+            }
+            
+            // Fallback to current real prices (from October 18, 2025 API response)
+            console.warn('All fuel APIs failed, using current fallback prices');
+            return {
+                OilList: [
+                    { 
+                        OilName: 'Hi Premium Diesel S', 
+                        PriceToday: 45.64,
+                        PriceYesterday: 45.64,
+                        Icon: 'https://webbcpopaprd001.azurewebsites.net/ApiGetImages?FileName=133589693386477004.jpg'
+                    },
+                    { 
+                        OilName: 'Hi Diesel S', 
+                        PriceToday: 31.44,
+                        PriceYesterday: 31.94,
+                        Icon: 'https://webbcpopaprd001.azurewebsites.net/ApiGetImages?FileName=133589692550720467.jpg'
+                    },
+                    { 
+                        OilName: 'Hi Premium 97 Gasohol 95', 
+                        PriceToday: 49.84,
+                        PriceYesterday: 49.84,
+                        Icon: 'https://webbcpopaprd001.azurewebsites.net/ApiGetImages?FileName=133619601660983407.jpg'
+                    },
+                    { 
+                        OilName: 'Gasohol E85 S EVO', 
+                        PriceToday: 27.89,
+                        PriceYesterday: 27.39,
+                        Icon: 'https://webbcpopaprd001.azurewebsites.net/ApiGetImages?FileName=E85evoMobile176.jpg'
+                    },
+                    { 
+                        OilName: 'Gasohol E20 S EVO', 
+                        PriceToday: 29.94,
+                        PriceYesterday: 30.44,
+                        Icon: 'https://webbcpopaprd001.azurewebsites.net/ApiGetImages?FileName=E20evoMobile176.jpg'
+                    },
+                    { 
+                        OilName: 'Gasohol 91 S EVO', 
+                        PriceToday: 31.78,
+                        PriceYesterday: 32.28,
+                        Icon: 'https://webbcpopaprd001.azurewebsites.net/ApiGetImages?FileName=GSH91evoMobile176.jpg'
+                    },
+                    { 
+                        OilName: 'Gasohol 95 S EVO', 
+                        PriceToday: 32.15,
+                        PriceYesterday: 32.65,
+                        Icon: 'https://webbcpopaprd001.azurewebsites.net/ApiGetImages?FileName=GSH95evoMobile176.jpg'
+                    }
+                ]
+            };
+        }
+
+        async function fetchAllData() {
+            elements.loader.classList.remove('hidden');
+            elements.mainContent.classList.add('hidden');
+            elements.errorMessage.classList.add('hidden');
+
+            try {
+                const [cryptoRes, fiatRes, fuelData] = await Promise.all([
+                    fetch(API_URLS.crypto),
+                    fetch(API_URLS.fiat),
+                    fetchFuelData()
+                ]);
+
+                if (!cryptoRes.ok || !fiatRes.ok) throw new Error('API request failed');
+                
+                const cryptoData = await cryptoRes.json();
+                const fiatData = await fiatRes.json();
+
+                // Process rates data
+                state.rates.btcInThb = cryptoData.bitcoin.thb;
+                state.rates.jpyInThb = fiatData.rates.JPY;
+                state.rates.usdInThb = fiatData.rates.USD;
+                
+                // Process fuel data from Bangchak - store all fuel types
+                if(fuelData.OilList && Array.isArray(fuelData.OilList)) {
+                    state.fuel.fuelTypes = fuelData.OilList.map(oil => ({
+                        name: oil.OilName,
+                        price: oil.PriceToday || 0,
+                        icon: oil.Icon || '',
+                        priceYesterday: oil.PriceYesterday || 0,
+                        priceDiff: oil.PriceToday - oil.PriceYesterday
+                    }));
+                }
+
+                render();
+                elements.loader.classList.add('hidden');
+                elements.mainContent.classList.remove('hidden');
+
+            } catch (error) {
+                console.error("Error fetching data:", error);
+                elements.loader.classList.add('hidden');
+                elements.errorMessage.classList.remove('hidden');
+            }
+        }
+
+        // --- Rendering ---
+        function render() {
+            const now = new Date().toLocaleTimeString();
+            elements.rates.lastUpdated.textContent = `Last updated: ${now}`;
+            elements.fuel.lastUpdated.textContent = `Last updated: ${now}`;
+            renderTabs();
+            renderRates();
+            renderFuelCalculator();
+            renderEVCalculator();
+            renderTCOCalculator();
+        }
+
+        function renderTabs() {
+            const tabMap = {
+                rates: { active: state.activeTab === 'rates' },
+                fuel: { active: state.activeTab === 'fuel' },
+                ev: { active: state.activeTab === 'ev' },
+                tco: { active: state.activeTab === 'tco' }
+            };
+
+            Object.keys(tabMap).forEach(tab => {
+                const isActive = tabMap[tab].active;
+                elements.tabs[tab].classList.toggle('bg-indigo-600', isActive);
+                elements.tabs[tab].classList.toggle('text-white', isActive);
+                elements.tabs[tab].classList.toggle('text-gray-300', !isActive);
+                elements.contents[tab].classList.toggle('hidden', !isActive);
+            });
+        }
+
+        // Global function for fuel selection (called from inline onclick)
+        window.selectFuel = function(index) {
+            state.fuel.selectedFuelIndex = index;
+            renderFuelCalculator();
+        };
+
+        function formatNumber(num, decimals) {
+            if (typeof num !== 'number' || isNaN(num) || !isFinite(num)) return '0.00';
+            return num.toLocaleString(undefined, {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+        
+        // --- Rates Logic & Rendering ---
+        function renderRates() {
+            const { btcInThb, jpyInThb, usdInThb } = state.rates;
+            
+            // Sats
+            if (state.directions.sats === 'thb_to_foreign') {
+                const satsPerThb = 100_000_000 / btcInThb;
+                elements.rates.satsDisplay.textContent = `1 THB = ${formatNumber(satsPerThb, 0)} sats`;
+            } else {
+                const thbPerSat = btcInThb / 100_000_000;
+                elements.rates.satsDisplay.textContent = `1 sat = ${formatNumber(thbPerSat, 8)} THB`;
+            }
+            // JPY
+            if (state.directions.jpy === 'thb_to_foreign') {
+                elements.rates.jpyDisplay.textContent = `1 THB = ${formatNumber(jpyInThb, 4)} JPY`;
+            } else {
+                const thbPerJpy = 1 / jpyInThb;
+                elements.rates.jpyDisplay.textContent = `1 JPY = ${formatNumber(thbPerJpy, 4)} THB`;
+            }
+            // USD
+            if (state.directions.usd === 'foreign_to_thb') {
+                const thbPerUsd = 1 / usdInThb;
+                elements.rates.usdDisplay.textContent = `1 USD = ${formatNumber(thbPerUsd, 2)} THB`;
+            } else {
+                elements.rates.usdDisplay.textContent = `1 THB = ${formatNumber(usdInThb, 4)} USD`;
+            }
+        }
+
+        // --- Fuel Calculator Logic & Rendering ---
+        function renderFuelCalculator() {
+            // Render ALL fuel type buttons dynamically
+            if (state.fuel.fuelTypes.length > 0) {
+                elements.fuel.fuelTypesContainer.innerHTML = state.fuel.fuelTypes.map((fuel, index) => {
+                    const isSelected = index === state.fuel.selectedFuelIndex;
+                    const borderClass = isSelected ? 'ring-2 ring-indigo-400' : 'hover:ring-1 hover:ring-gray-600';
+                    
+                    return `
+                        <button 
+                            class="fuel-type-btn ${borderClass} rounded-md p-1 transition-all" 
+                            data-index="${index}"
+                            onclick="selectFuel(${index})"
+                        >
+                            <img 
+                                src="${fuel.icon}" 
+                                alt="${fuel.name}" 
+                                class="w-full h-auto rounded"
+                                style="display: block;"
+                            >
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            
+            // Update price display
+            const selectedFuel = state.fuel.fuelTypes[state.fuel.selectedFuelIndex];
+            if (selectedFuel) {
+                const priceDiffText = selectedFuel.priceDiff !== 0 
+                    ? `<span class="${selectedFuel.priceDiff > 0 ? 'text-red-400' : 'text-green-400'}">(${selectedFuel.priceDiff > 0 ? '+' : ''}${formatNumber(selectedFuel.priceDiff, 2)})</span>`
+                    : '';
+                elements.fuel.priceDisplay.innerHTML = `
+                    <span class="font-semibold text-gray-200">${selectedFuel.name}</span> - 
+                    ${formatNumber(selectedFuel.price, 2)} THB/Litre ${priceDiffText}
+                `;
+            }
+
+            // Update amount input toggle
+            const isLitres = state.fuel.selectedInputMode === 'litres';
+            elements.fuel.amountLabel.textContent = `Amount (${isLitres ? 'Litres' : 'Baht'})`;
+            elements.fuel.amountInput.placeholder = isLitres ? 'Litres' : 'Baht';
+            elements.fuel.amountToggle.textContent = `Switch to ${isLitres ? 'Baht' : 'Litres'}`;
+
+            // Calculate and display results
+            const { distance, amount, selectedInputMode } = state.fuel;
+            const currentFuel = state.fuel.fuelTypes[state.fuel.selectedFuelIndex];
+            const currentPrice = currentFuel?.price || 0;
+            let kml = 0, bpk = 0;
+
+            if (distance > 0 && amount > 0 && currentPrice > 0) {
+                if (selectedInputMode === 'litres') {
+                    kml = distance / amount;
+                    bpk = (amount * currentPrice) / distance;
+                } else { // baht
+                    const litresUsed = amount / currentPrice;
+                    kml = distance / litresUsed;
+                    bpk = amount / distance;
+                }
+            }
+            
+            elements.fuel.kmlResult.innerHTML = `${formatNumber(kml, 2)} <span class="text-base font-normal">km/L</span>`;
+            elements.fuel.bpkResult.innerHTML = `${formatNumber(bpk, 2)} <span class="text-base font-normal">Baht/km</span>`;
+        }
+
+        // --- EV Calculator Logic & Rendering ---
+        function convertToKmPerKwh(value, unit) {
+            // Convert any unit to km/kWh for calculations
+            if (value <= 0) return 0;
+            
+            switch(unit) {
+                case 'kmkwh':
+                    return value; // Already in km/kWh
+                case 'whkm':
+                    // Wh/km to km/kWh: 1 / (Wh/km / 1000)
+                    return 1000 / value;
+                case 'kwh100':
+                    // kWh/100km to km/kWh: 100 / kWh/100km
+                    return 100 / value;
+                default:
+                    return 0;
+            }
+        }
+
+        function getUnitPlaceholder(unit) {
+            switch(unit) {
+                case 'kmkwh':
+                    return 'e.g., 6.5';
+                case 'whkm':
+                    return 'e.g., 150';
+                case 'kwh100':
+                    return 'e.g., 16.5';
+                default:
+                    return '';
+            }
+        }
+
+        function getUnitHint(unit) {
+            switch(unit) {
+                case 'kmkwh':
+                    return 'Example: Tesla Model 3 ≈ 6.5 km/kWh, BYD Atto 3 ≈ 6.0 km/kWh (Higher = Better)';
+                case 'whkm':
+                    return 'Example: Tesla Model 3 ≈ 150 Wh/km (Lower = Better)';
+                case 'kwh100':
+                    return 'Example: BYD Atto 3 ≈ 16.5 kWh/100km, MG4 ≈ 15.5 kWh/100km (Lower = Better)';
+                default:
+                    return '';
+            }
+        }
+
+        function calculateEVCost(rate) {
+            const efficiency = state.ev.efficiency;
+            if (efficiency <= 0 || rate <= 0) return 0;
+            return rate / efficiency; // Baht/km = (Baht/kWh) / (km/kWh)
+        }
+
+        function renderEVCalculator() {
+            const { efficiency, homeStandardRate, selectedTouRate, selectedPluzRate, publicOtherRate, efficiencyUnit } = state.ev;
+
+            // Update unit button states
+            elements.ev.unitBtns.forEach(btn => {
+                const isSelected = btn.dataset.unit === efficiencyUnit;
+                btn.classList.toggle('bg-emerald-600', isSelected);
+                btn.classList.toggle('text-white', isSelected);
+                btn.classList.toggle('text-gray-400', !isSelected);
+            });
+
+            // Update placeholder and hint
+            elements.ev.efficiencyInput.placeholder = getUnitPlaceholder(efficiencyUnit);
+            elements.ev.efficiencyHint.textContent = getUnitHint(efficiencyUnit);
+
+            // Home Standard
+            const homeStandardCost = calculateEVCost(homeStandardRate);
+            elements.ev.homeStandardResult.innerHTML = efficiency > 0 
+                ? `${formatNumber(homeStandardCost, 2)} <span class="text-base font-normal">Baht/km</span>`
+                : `-- <span class="text-base font-normal">Baht/km</span>`;
+
+            // Home TOU
+            const homeTouCost = calculateEVCost(selectedTouRate);
+            elements.ev.homeTouResult.innerHTML = efficiency > 0 
+                ? `${formatNumber(homeTouCost, 2)} <span class="text-base font-normal">Baht/km</span>`
+                : `-- <span class="text-base font-normal">Baht/km</span>`;
+
+            // Public PluZ
+            const publicPluzCost = calculateEVCost(selectedPluzRate);
+            elements.ev.publicPluzResult.innerHTML = efficiency > 0 
+                ? `${formatNumber(publicPluzCost, 2)} <span class="text-base font-normal">Baht/km</span>`
+                : `-- <span class="text-base font-normal">Baht/km</span>`;
+
+            // Public Other
+            const publicOtherCost = calculateEVCost(publicOtherRate);
+            elements.ev.publicOtherResult.innerHTML = efficiency > 0 && publicOtherRate > 0
+                ? `${formatNumber(publicOtherCost, 2)} <span class="text-base font-normal">Baht/km</span>`
+                : `-- <span class="text-base font-normal">Baht/km</span>`;
+
+            // Update button states
+            elements.ev.touBtns.forEach(btn => {
+                const isSelected = btn.dataset.label === state.ev.selectedTouLabel;
+                btn.classList.toggle('bg-blue-600', isSelected);
+                btn.classList.toggle('border-blue-400', isSelected);
+                btn.classList.toggle('bg-gray-700', !isSelected);
+            });
+
+            elements.ev.pluzBtns.forEach(btn => {
+                const isSelected = btn.dataset.label === state.ev.selectedPluzLabel;
+                btn.classList.toggle('bg-purple-600', isSelected);
+                btn.classList.toggle('border-purple-400', isSelected);
+                btn.classList.toggle('bg-gray-700', !isSelected);
+            });
+        }
+
+        // --- TCO Calculator Logic & Rendering ---
+        function calculateTCO(vehicle) {
+            const years = state.tco.ownershipYears;
+            const totalKm = state.tco.annualDistance * years;
+            
+            if (totalKm <= 0) return null;
+            
+            // Depreciation
+            const depreciation = vehicle.purchase - vehicle.resale;
+            
+            // Energy Cost
+            let energyCost = 0;
+            if (vehicle.efficiency > 0) {
+                const totalEnergyUnits = totalKm / vehicle.efficiency;
+                energyCost = totalEnergyUnits * vehicle.energyPrice;
+            }
+            
+            // Fixed Costs
+            const insuranceTotal = vehicle.insurance * years;
+            const maintenanceTotal = vehicle.maintenance * years;
+            
+            // Total TCO
+            const totalTCO = depreciation + energyCost + insuranceTotal + maintenanceTotal;
+            
+            // Per Month & Per Km
+            const perMonth = totalTCO / (years * 12);
+            const perKm = totalTCO / totalKm;
+            
+            return {
+                depreciation,
+                energyCost,
+                insuranceTotal,
+                maintenanceTotal,
+                totalTCO,
+                perMonth,
+                perKm,
+                totalKm
+            };
+        }
+
+        function renderTCOCalculator() {
+            const evCalc = calculateTCO(state.tco.ev);
+            const iceCalc = calculateTCO(state.tco.ice);
+            
+            if (!evCalc || !iceCalc) {
+                // Reset all displays
+                elements.tco.evDepreciation.textContent = '--';
+                elements.tco.evEnergyTotal.textContent = '--';
+                elements.tco.evInsuranceTotal.textContent = '--';
+                elements.tco.evMaintenanceTotal.textContent = '--';
+                elements.tco.evTotal.textContent = '--';
+                
+                elements.tco.iceDepreciation.textContent = '--';
+                elements.tco.iceEnergyTotal.textContent = '--';
+                elements.tco.iceInsuranceTotal.textContent = '--';
+                elements.tco.iceMaintenanceTotal.textContent = '--';
+                elements.tco.iceTotal.textContent = '--';
+                
+                elements.tco.evMonthly.textContent = '-- ฿';
+                elements.tco.iceMonthly.textContent = '-- ฿';
+                elements.tco.evPerKm.textContent = '-- ฿';
+                elements.tco.icePerKm.textContent = '-- ฿';
+                elements.tco.savings.textContent = '--';
+                elements.tco.winner.textContent = '--';
+                return;
+            }
+            
+            // EV Results
+            elements.tco.evDepreciation.textContent = formatNumber(evCalc.depreciation, 0) + ' ฿';
+            elements.tco.evEnergyTotal.textContent = formatNumber(evCalc.energyCost, 0) + ' ฿';
+            elements.tco.evInsuranceTotal.textContent = formatNumber(evCalc.insuranceTotal, 0) + ' ฿';
+            elements.tco.evMaintenanceTotal.textContent = formatNumber(evCalc.maintenanceTotal, 0) + ' ฿';
+            elements.tco.evTotal.textContent = formatNumber(evCalc.totalTCO, 0) + ' ฿';
+            
+            // ICE Results
+            elements.tco.iceDepreciation.textContent = formatNumber(iceCalc.depreciation, 0) + ' ฿';
+            elements.tco.iceEnergyTotal.textContent = formatNumber(iceCalc.energyCost, 0) + ' ฿';
+            elements.tco.iceInsuranceTotal.textContent = formatNumber(iceCalc.insuranceTotal, 0) + ' ฿';
+            elements.tco.iceMaintenanceTotal.textContent = formatNumber(iceCalc.maintenanceTotal, 0) + ' ฿';
+            elements.tco.iceTotal.textContent = formatNumber(iceCalc.totalTCO, 0) + ' ฿';
+            
+            // Key Metrics
+            elements.tco.evMonthly.textContent = formatNumber(evCalc.perMonth, 0) + ' ฿';
+            elements.tco.iceMonthly.textContent = formatNumber(iceCalc.perMonth, 0) + ' ฿';
+            elements.tco.evPerKm.textContent = formatNumber(evCalc.perKm, 2) + ' ฿';
+            elements.tco.icePerKm.textContent = formatNumber(iceCalc.perKm, 2) + ' ฿';
+            
+            // Savings Comparison
+            const savings = Math.abs(evCalc.totalTCO - iceCalc.totalTCO);
+            const savingsPercent = ((savings / Math.max(evCalc.totalTCO, iceCalc.totalTCO)) * 100).toFixed(1);
+            
+            if (evCalc.totalTCO < iceCalc.totalTCO) {
+                elements.tco.savings.textContent = formatNumber(savings, 0) + ' ฿';
+                elements.tco.savings.className = 'text-xl font-bold text-emerald-400';
+                elements.tco.winner.textContent = `EV saves ${savingsPercent}%`;
+                elements.tco.winner.className = 'text-xs font-semibold mt-1 text-emerald-400';
+            } else if (iceCalc.totalTCO < evCalc.totalTCO) {
+                elements.tco.savings.textContent = formatNumber(savings, 0) + ' ฿';
+                elements.tco.savings.className = 'text-xl font-bold text-orange-400';
+                elements.tco.winner.textContent = `ICE saves ${savingsPercent}%`;
+                elements.tco.winner.className = 'text-xs font-semibold mt-1 text-orange-400';
+            } else {
+                elements.tco.savings.textContent = '0 ฿';
+                elements.tco.savings.className = 'text-xl font-bold text-gray-400';
+                elements.tco.winner.textContent = 'Equal Cost';
+                elements.tco.winner.className = 'text-xs font-semibold mt-1 text-gray-400';
+            }
+        }
+        
+        // --- Event Listeners ---
+        function setupEventListeners() {
+            // Refresh buttons
+            const refreshRatesBtn = document.getElementById('refresh-rates-btn');
+            const refreshFuelBtn = document.getElementById('refresh-fuel-btn');
+            
+            refreshRatesBtn.addEventListener('click', async () => {
+                refreshRatesBtn.disabled = true;
+                refreshRatesBtn.querySelector('svg').classList.add('animate-spin');
+                await fetchAllData();
+                refreshRatesBtn.disabled = false;
+                refreshRatesBtn.querySelector('svg').classList.remove('animate-spin');
+            });
+            
+            refreshFuelBtn.addEventListener('click', async () => {
+                refreshFuelBtn.disabled = true;
+                refreshFuelBtn.querySelector('svg').classList.add('animate-spin');
+                await fetchAllData();
+                refreshFuelBtn.disabled = false;
+                refreshFuelBtn.querySelector('svg').classList.remove('animate-spin');
+            });
+            
+            // Tab switching
+            elements.tabs.rates.addEventListener('click', () => {
+                state.activeTab = 'rates';
+                renderTabs();
+            });
+            elements.tabs.fuel.addEventListener('click', () => {
+                state.activeTab = 'fuel';
+                renderTabs();
+            });
+            
+            elements.tabs.ev.addEventListener('click', () => {
+                state.activeTab = 'ev';
+                renderTabs();
+            });
+            
+            elements.tabs.tco.addEventListener('click', () => {
+                state.activeTab = 'tco';
+                renderTabs();
+            });
+
+            // Rate toggles
+            elements.rates.satsToggle.addEventListener('click', () => {
+                state.directions.sats = state.directions.sats === 'thb_to_foreign' ? 'foreign_to_thb' : 'thb_to_foreign';
+                renderRates();
+            });
+            elements.rates.jpyToggle.addEventListener('click', () => {
+                state.directions.jpy = state.directions.jpy === 'thb_to_foreign' ? 'foreign_to_thb' : 'thb_to_foreign';
+                renderRates();
+            });
+            elements.rates.usdToggle.addEventListener('click', () => {
+                state.directions.usd = state.directions.usd === 'thb_to_foreign' ? 'foreign_to_thb' : 'thb_to_foreign';
+                renderRates();
+            });
+
+            // Fuel calculator interactions
+            // Fuel type selection is handled by inline onclick in dynamic HTML
+
+            elements.fuel.amountToggle.addEventListener('click', () => {
+                state.fuel.selectedInputMode = state.fuel.selectedInputMode === 'litres' ? 'baht' : 'litres';
+                renderFuelCalculator();
+            });
+            
+            const fuelInputs = [elements.fuel.distanceInput, elements.fuel.amountInput];
+            fuelInputs.forEach(input => {
+                input.addEventListener('input', (e) => {
+                    state.fuel[e.target.id.split('-')[0]] = parseFloat(e.target.value) || 0;
+                    renderFuelCalculator();
+                });
+            });
+
+            // EV calculator interactions
+            // Unit toggle buttons
+            elements.ev.unitBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.ev.efficiencyUnit = btn.dataset.unit;
+                    // Recalculate efficiency with new unit
+                    state.ev.efficiency = convertToKmPerKwh(state.ev.efficiencyInput, state.ev.efficiencyUnit);
+                    renderEVCalculator();
+                });
+            });
+
+            // Efficiency input
+            elements.ev.efficiencyInput.addEventListener('input', (e) => {
+                state.ev.efficiencyInput = parseFloat(e.target.value) || 0;
+                // Convert to km/kWh for calculations
+                state.ev.efficiency = convertToKmPerKwh(state.ev.efficiencyInput, state.ev.efficiencyUnit);
+                renderEVCalculator();
+            });
+
+            elements.ev.homeStandardInput.addEventListener('input', (e) => {
+                state.ev.homeStandardRate = parseFloat(e.target.value) || 0;
+                renderEVCalculator();
+            });
+
+            elements.ev.touBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.ev.selectedTouRate = parseFloat(btn.dataset.rate);
+                    state.ev.selectedTouLabel = btn.dataset.label;
+                    renderEVCalculator();
+                });
+            });
+
+            elements.ev.pluzBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.ev.selectedPluzRate = parseFloat(btn.dataset.rate);
+                    state.ev.selectedPluzLabel = btn.dataset.label;
+                    renderEVCalculator();
+                });
+            });
+
+            elements.ev.publicOtherInput.addEventListener('input', (e) => {
+                state.ev.publicOtherRate = parseFloat(e.target.value) || 0;
+                renderEVCalculator();
+            });
+
+            // TCO calculator interactions
+            elements.tco.ownershipYears.addEventListener('change', (e) => {
+                state.tco.ownershipYears = parseInt(e.target.value) || 5;
+                renderTCOCalculator();
+            });
+
+            elements.tco.annualDistance.addEventListener('input', (e) => {
+                state.tco.annualDistance = parseFloat(e.target.value) || 0;
+                renderTCOCalculator();
+            });
+
+            // EV inputs
+            const tcoEvInputs = [
+                { el: elements.tco.evPurchase, key: 'purchase' },
+                { el: elements.tco.evResale, key: 'resale' },
+                { el: elements.tco.evEfficiency, key: 'efficiency' },
+                { el: elements.tco.evEnergyPrice, key: 'energyPrice' },
+                { el: elements.tco.evInsurance, key: 'insurance' },
+                { el: elements.tco.evMaintenance, key: 'maintenance' }
+            ];
+
+            tcoEvInputs.forEach(({ el, key }) => {
+                el.addEventListener('input', (e) => {
+                    state.tco.ev[key] = parseFloat(e.target.value) || 0;
+                    renderTCOCalculator();
+                });
+            });
+
+            // ICE inputs
+            const tcoIceInputs = [
+                { el: elements.tco.icePurchase, key: 'purchase' },
+                { el: elements.tco.iceResale, key: 'resale' },
+                { el: elements.tco.iceEfficiency, key: 'efficiency' },
+                { el: elements.tco.iceEnergyPrice, key: 'energyPrice' },
+                { el: elements.tco.iceInsurance, key: 'insurance' },
+                { el: elements.tco.iceMaintenance, key: 'maintenance' }
+            ];
+
+            tcoIceInputs.forEach(({ el, key }) => {
+                el.addEventListener('input', (e) => {
+                    state.tco.ice[key] = parseFloat(e.target.value) || 0;
+                    renderTCOCalculator();
+                });
+            });
+        }
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchAllData();
+            setupEventListeners();
+            // Removed auto-refresh - user can manually refresh with button
+        });
+    </script>
+</body>
+</html>
